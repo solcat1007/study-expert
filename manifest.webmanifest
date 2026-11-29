@@ -1,0 +1,12 @@
+{
+  "name": "学习方法诊断专家系统",
+  "short_name": "学习专家",
+  "description": "学习阶段 · 科目类型 · 主要困难 · 每天时长 · 目标 → 推理出你的学习问题与执行计划",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1e1b4b",
+  "theme_color": "#1e1b4b",
+  "lang": "zh-CN",
+  "icons": []
+}
