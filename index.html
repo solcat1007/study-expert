@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习方法诊断专家系统 · SOLCAT</title>
+<meta name="description" content="学习阶段 · 科目类型 · 主要困难 · 每天时长 · 目标 → 推理出你的学习问题与执行计划">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1e1b4b">
+<style>
+  :root{
+    --accent:#4f46e5;--accent2:#7c3aed;--ok:#22c55e;--warn:#f59e0b;--danger:#ef4444;
+    --bg1:#1e1b4b;--bg2:#312e81;--bg3:#4c1d95;
+    --panel:rgba(255,255,255,.94);--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));min-height:100vh;line-height:1.6}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  header.hero{color:#fff;text-align:center;padding:26px 12px 18px}
+  .hero .logo{font-size:52px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.3));animation:float 3s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .hero h1{margin:8px 0 4px;font-size:clamp(24px,5vw,38px);letter-spacing:1px;
+    background:linear-gradient(90deg,#fff,#ddd6fe);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:4px 0;color:#e0e7ff;font-size:15px}
+  .hero .subsub{font-size:12.5px;color:#c7d2fe}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .badge{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;
+    padding:5px 13px;font-size:12px;color:#e0e7ff;backdrop-filter:blur(6px)}
+  .badge.hot{background:rgba(239,68,68,.22);border-color:rgba(252,165,165,.6);color:#fee2e2}
+  .disclaimer{max-width:980px;margin:6px auto 20px;padding:13px 18px;border-radius:14px;font-size:13.5px;
+    background:rgba(254,243,199,.95);border:1.5px solid #fcd34d;color:#92400e;text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .disclaimer.danger{background:rgba(254,226,226,.96);border-color:#fca5a5;color:#991b1b;font-weight:600}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border-radius:18px;box-shadow:0 18px 45px rgba(0,0,0,.22);overflow:hidden}
+  .card .head{padding:16px 20px;background:linear-gradient(100deg,var(--accent),var(--accent2));color:#fff;
+    display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+  .card .head .n{margin-left:auto;font-size:12px;font-weight:500;opacity:.9}
+  .card .body{padding:18px 20px}
+  .group{margin-bottom:18px}.group:last-child{margin-bottom:0}
+  .group h3{font-size:14px;margin:0 0 9px;color:#374151;display:flex;align-items:center;gap:7px}
+  .group h3::before{content:"";width:4px;height:15px;border-radius:4px;background:var(--accent)}
+  .hint{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{position:relative;cursor:pointer;user-select:none}
+  .chip input{position:absolute;opacity:0;pointer-events:none}
+  .chip span{display:inline-block;padding:7px 13px;border:1.5px solid var(--line);border-radius:999px;
+    background:#fff;color:#4b5563;font-size:13px;transition:.18s}
+  .chip:hover span{border-color:var(--accent);transform:translateY(-1px)}
+  .chip input:checked+span{background:linear-gradient(100deg,var(--accent),var(--accent2));
+    border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  input[type=text]{width:100%;padding:10px 13px;border:1.5px solid var(--line);border-radius:10px;
+    font-size:14px;font-family:inherit;outline:none;transition:.18s}
+  input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  button{cursor:pointer;font-family:inherit;font-size:14px;font-weight:600;border:0;border-radius:11px;padding:11px 20px;transition:.18s}
+  .btn-main{color:#fff;background:linear-gradient(100deg,var(--accent),var(--accent2));box-shadow:0 8px 20px rgba(0,0,0,.2)}
+  .btn-main:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.3)}
+  .btn-ghost{background:#f3f4f6;color:#4b5563}.btn-ghost:hover{background:#e5e7eb}
+  .btn-small{padding:7px 13px;font-size:12px;background:#eef2ff;color:#4338ca}
+  .empty{color:var(--muted);text-align:center;padding:36px 10px;font-size:14px}
+  .empty .big{font-size:40px;display:block;margin-bottom:8px;opacity:.5}
+  .res-card{border:1px solid var(--line);border-radius:13px;padding:13px 15px;margin-bottom:11px;background:#fff;
+    animation:slide .35s ease both}
+  @keyframes slide{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .res-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .res-name{font-weight:700;font-size:15px}.res-cf{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;color:var(--accent)}
+  .bar{height:8px;border-radius:99px;background:#eef1f5;margin-top:9px;overflow:hidden}
+  .bar>i{display:block;height:100%;border-radius:99px;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1);
+    background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .cf-note{font-size:11px;color:var(--muted);margin-top:5px}
+  .advice{background:#fff;border-left:3px solid var(--accent);border-radius:0 10px 10px 0;
+    padding:10px 13px;margin-bottom:9px;font-size:13.5px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+  .advice .cf{float:right;color:var(--muted);font-size:11px;margin-left:8px}
+  .timeline{position:relative;padding-left:26px;margin-top:8px}
+  .timeline::before{content:"";position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--line)}
+  .step{position:relative;margin-bottom:11px;font-size:12.5px;animation:slide .3s ease both}
+  .step::before{content:"";position:absolute;left:-22px;top:6px;width:10px;height:10px;border-radius:50%;
+    background:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.16)}
+  .step.fire::before{background:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+  .step.assert::before{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.16)}
+  .step.stop::before{background:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.16)}
+  .step .k{display:inline-block;min-width:52px;font-size:10px;font-weight:700;letter-spacing:.5px;
+    text-transform:uppercase;color:var(--muted)}
+  .step.fire .k{color:#7c3aed}.step.assert .k{color:#059669}
+  .panel-full{margin-top:20px}
+  .devbox{display:none}.devbox.on{display:block}
+  .rule-row{display:flex;gap:10px;padding:7px 10px;border-bottom:1px dashed var(--line);font-size:12px}
+  .rule-row:last-child{border-bottom:0}
+  .rule-row code{color:#7c3aed;font-weight:700;min-width:96px}
+  .rule-row .cf{margin-left:auto;color:var(--muted)}
+  .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
+  footer{text-align:center;color:#e0e7ff;font-size:12px;margin-top:26px;padding:0 10px}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);background:#111827;color:#fff;
+    padding:12px 22px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:99;
+    box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="logo">📚</div>
+    <h1>学习方法诊断专家系统</h1>
+    <p>学习阶段 · 科目类型 · 主要困难 · 每天时长 · 目标 → 推理出你的学习问题与执行计划</p>
+    <p class="subsub">基于产生式规则 + MYCIN 确定性因子（CF）的专家内核</p>
+    <div class="badges">
+      <span class="badge">⚙️ 规则驱动 · 非问卷树</span>
+      <span class="badge">🔍 全程推理轨迹</span>
+      <span class="badge hot">📌 仅供参考，方法因人而异</span>
+    </div>
+  </header>
+
+  <div class="disclaimer">📌 仅供参考：学习方法因人而异，本系统仅供自我反思与科普参考，不构成个性化教学或学业承诺。请结合自身情况并咨询老师、家长后调整。</div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="head">🧩 我的学习画像 <span class="n" id="factCount">已选 0 项</span></div>
+      <div class="body">
+        <div id="factGroups"></div>
+        <div class="actions">
+          <button class="btn-main" id="runBtn">▶ 开始推理</button>
+          <button class="btn-ghost" id="resetBtn">↺ 重置</button>
+          <button class="btn-ghost" id="demoBtn">💡 填入示例</button>
+        </div>
+        <p class="note">提示：勾选你的学习阶段、科目类型、主要困难、每天时长与目标，点击「开始推理」。系统会诊断问题，并给出方法推荐与具体执行计划。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head">🔍 问题诊断 <span class="n" id="kbSize"></span></div>
+      <div class="body" id="results">
+        <div class="empty"><span class="big">📚</span>未匹配到明确诊断<br>试试补充更多困难或调整学习画像</div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card panel-full">
+    <div class="head">🧭 推理轨迹时间线 <span class="n" id="traceCount"></span></div>
+    <div class="body" id="trace"><div class="empty">推理过程将逐步记录在此</div></div>
+  </section>
+
+  <section class="card panel-full">
+    <div class="head">🔁 反向链演示 <span class="n">目标驱动 · 看看需要哪些事实</span></div>
+    <div class="body">
+      <div class="actions">
+        <select id="goalSelect" style="flex:1;min-width:180px;padding:10px;border:1.5px solid var(--line);border-radius:10px;font-family:inherit"></select>
+        <button class="btn-small" id="backBtn">验证目标是否可证明</button>
+      </div>
+      <div id="backResult" class="note"></div>
+    </div>
+  </section>
+
+  <section class="card panel-full devbox" id="devbox">
+    <div class="head">🛠 开发者模式 <span class="n">Konami ↑↑↓↓←→←→BA</span></div>
+    <div class="body" id="devRules"></div>
+  </section>
+
+  <footer>
+    📌 仅供参考：学习方法因人而异，请结合自身情况调整。<br>
+    SOLCAT Expert Systems Lab · Powered by rule engine &amp; MYCIN CF
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================================================================
+ * SOLCAT Expert Engine — 浏览器版专家系统推理内核 v2.1
+ * 忠实移植自 Python core.py：正向链/反向链、MYCIN CF、冲突消解、解释追踪
+ * 零依赖，可直接 <script src> 或内联。全局导出 ExpertEngine / EE。
+ * =================================================================== */
+(function (global) {
+  'use strict';
+
+  // ---------- CF 代数（MYCIN）----------
+  const CF = {
+    combine(a, b) {
+      if (a >= 0 && b >= 0) return a + b - a * b;
+      if (a < 0 && b < 0) return a + b + a * b;
+      const denom = 1 - Math.min(Math.abs(a), Math.abs(b));
+      return denom === 0 ? 0 : (a + b) / denom;
+    },
+    repeat(cf, n) {
+      // n 条独立证据支持同一结论
+      let r = 0;
+      for (let i = 0; i < n; i++) r = CF.combine(r, cf);
+      return r;
+    },
+    conjunction(...cfs) { return cfs.length ? Math.min(...cfs) : 0; },
+    disjunction(...cfs) { return cfs.length ? Math.max(...cfs) : 0; }
+  };
+
+  // ---------- 操作符 ----------
+  const OP = {
+    EQ: '==', NE: '!=', GT: '>', GE: '>=', LT: '<', LE: '<=',
+    IN: 'in', CONTAINS: 'contains', MATCH: 'match', TRUE: 'true'
+  };
+
+  function compareOp(v, op, target) {
+    try {
+      switch (op) {
+        case OP.EQ: return v === target;
+        case OP.NE: return v !== target;
+        case OP.GT: return v > target;
+        case OP.GE: return v >= target;
+        case OP.LT: return v < target;
+        case OP.LE: return v <= target;
+        case OP.IN: return Array.isArray(target) && target.includes(v);
+        case OP.CONTAINS: return (typeof v === 'string' || Array.isArray(v)) && v.includes(target);
+        case OP.MATCH: return new RegExp(target).test(String(v));
+        case OP.TRUE: return !!v;
+        default: return v === target;
+      }
+    } catch (e) { return false; }
+  }
+
+  // ---------- Fact ----------
+  class Fact {
+    constructor(key, value = true, cf = 1.0, source = 'user') {
+      this.key = key;
+      this.value = value;
+      this.cf = Math.max(-1, Math.min(1, Number(cf)));
+      this.source = source;
+      this.timestamp = Date.now();
+    }
+    condition(key, op, target) { return this.key === key && compareOp(this.value, op, target); }
+  }
+
+  // ---------- Condition / Action / Rule ----------
+  // cond(key, op, value, {required, negate})  —— op 用 OP 常量或字符串
+  function cond(key, op, value, opt = {}) {
+    return { key, op: op || OP.EQ, value: value === undefined ? true : value,
+             required: opt.required !== false, negate: !!opt.negate };
+  }
+  function act(key, value = true, cf = 1.0, type = 'assert') {
+    return { key, value, cf, type };
+  }
+  // rule(id, name, conditions, actions, {cf, priority, desc, tags})
+  function rule(id, name, conditions, actions, opt = {}) {
+    return { id, name: name || '', conditions, actions,
+             cf: opt.cf === undefined ? 1.0 : opt.cf,
+             priority: opt.priority || 0, description: opt.desc || '',
+             tags: opt.tags || [], enabled: opt.enabled !== false,
+             _sigs: new Set() };
+  }
+
+  function condEvaluate(c, facts) {
+    let best = 0;
+    for (const f of facts) {
+      if (f.condition(c.key, c.op, c.value)) {
+        const hit = Math.abs(f.cf);
+        if (hit > best) best = hit;
+      }
+    }
+    let ok = best > 0;
+    if (c.negate) ok = !ok;
+    return [ok, ok ? best : 0];
+  }
+
+  function ruleEvaluate(r, facts) {
+    const cfs = [];
+    for (const c of r.conditions) {
+      const [ok, cf] = condEvaluate(c, facts);
+      if (c.required && !ok) return [false, 0];
+      if (ok) cfs.push(cf);
+    }
+    return cfs.length ? [true, Math.min(...cfs)] : [false, 0];
+  }
+
+  // ---------- Explanation ----------
+  class Explanation {
+    constructor() { this.steps = []; this._n = 0; }
+    log(kind, message, ruleId = null, detail = {}) {
+      this.steps.push({ step: ++this._n, kind, rule_id: ruleId, message, detail, timestamp: Date.now() });
+    }
+    why(key) {
+      const out = [`=== 为什么得到「${key}」 ===`];
+      const hits = this.steps.filter(s => s.message.includes(key) || JSON.stringify(s.detail).includes(key));
+      if (!hits.length) return out.concat(['  (无相关步骤)']);
+      return out.concat(hits.map(s => `  步骤${s.step} [${s.kind}] ${s.message}`));
+    }
+    how(ruleId) {
+      const out = [`=== 规则 ${ruleId} 触发记录 ===`];
+      const hits = this.steps.filter(s => s.rule_id === ruleId);
+      return out.concat(hits.length ? hits.map(s => `  步骤${s.step} ${s.message}`) : ['  (未触发)']);
+    }
+    timeline() { return this.steps.map(s => `${String(s.step).padStart(3)}. [${s.kind.padEnd(8)}] ${s.message}`); }
+  }
+
+  // ---------- KnowledgeBase ----------
+  class KnowledgeBase {
+    constructor(name = '未命名知识库', description = '') {
+      this.name = name; this.description = description;
+      this.version = '2.1'; this.author = 'SOLCAT Expert Systems Lab';
+      this.rules = []; this.egg = null; this.meta = {};
+    }
+    add(r) { this.rules.push(r); return this; }
+    get length() { return this.rules.length; }
+    toJSON() {
+      return JSON.stringify({
+        name: this.name, description: this.description, version: this.version,
+        author: this.author, egg: this.egg, meta: this.meta,
+        rules: this.rules.map(r => ({
+          id: r.id, name: r.name, cf: r.cf, priority: r.priority,
+          description: r.description, tags: r.tags, enabled: r.enabled,
+          conditions: r.conditions, actions: r.actions
+        }))
+      }, null, 2);
+    }
+    static fromJSON(s) {
+      const d = typeof s === 'string' ? JSON.parse(s) : s;
+      const kb = new KnowledgeBase(d.name, d.description);
+      kb.version = d.version || '2.1'; kb.author = d.author || '';
+      kb.egg = d.egg || null; kb.meta = d.meta || {};
+      (d.rules || []).forEach(r => kb.add(rule(r.id, r.name, r.conditions || [], r.actions || [], r)));
+      return kb;
+    }
+  }
+
+  // ---------- InferenceEngine ----------
+  class InferenceEngine {
+    constructor(kb = new KnowledgeBase(), opt = {}) {
+      this.kb = kb;
+      this.strategy = opt.strategy || 'priority'; // priority/recency/specificity/random
+      this.maxIterations = opt.maxIterations || 100;
+      this.explanation = new Explanation();
+      this.reset();
+    }
+    reset() {
+      this.explanation = new Explanation();
+      this.kb.rules.forEach(r => r._sigs = new Set());
+    }
+    _assert(wm, fact, source) {
+      const key = fact.key;
+      if (!wm.has(key)) {
+        const f = new Fact(key, fact.value, fact.cf, source || fact.source || 'user');
+        wm.set(key, f);
+        this.explanation.log('assert', `写入事实「${key}」= ${JSON.stringify(f.value)} (CF=${f.cf.toFixed(2)})`, null, { key, value: f.value, cf: f.cf });
+        return true;
+      }
+      const old = wm.get(key);
+      // 同值：合并 CF；不同值：CF 高者覆盖
+      if (JSON.stringify(old.value) === JSON.stringify(fact.value)) {
+        const merged = CF.combine(old.cf, fact.cf);
+        const changed = Math.abs(merged - old.cf) > 1e-6;
+        old.cf = merged;
+        if (changed) this.explanation.log('merge', `合并证据「${key}」CF→${merged.toFixed(2)}`, null, { key, cf: merged });
+        return changed;
+      }
+      if (fact.cf > old.cf) {
+        wm.set(key, new Fact(key, fact.value, fact.cf, source || fact.source || 'rule'));
+        this.explanation.log('override', `事实「${key}」被更高置信度结论覆盖`, null, { key, cf: fact.cf });
+        return true;
+      }
+      return false;
+    }
+    _signature(r, wm) {
+      return r.conditions.map(c => {
+        const f = wm.get(c.key);
+        return f ? `${c.key}:${JSON.stringify(f.value)}` : `${c.key}:none`;
+      }).join('|');
+    }
+    _score(r, wm, condCf, it) {
+      switch (this.strategy) {
+        case 'specificity': return r.conditions.length * 100 + condCf;
+        case 'recency': {
+          const f = wm.get(r.conditions[0] && r.conditions[0].key);
+          return f ? f.timestamp : it;
+        }
+        case 'random': return Math.random();
+        default: return (r.priority || 0) * 1000 + condCf * 10 + (100 - it);
+      }
+    }
+    _fire(r, condCf, wm, it) {
+      this.explanation.log('fire', `触发规则 [${r.id}] ${r.name} (条件CF=${condCf.toFixed(2)})`, r.id, { rule: r.id });
+      let produced = false;
+      for (const a of r.actions) {
+        const strength = Math.min(Math.abs(condCf), 1) * Math.abs(r.cf) * Math.abs(a.cf === undefined ? 1 : a.cf);
+        if (a.type === 'recommend' || a.type === 'advice') {
+          // 建议类：追加而非覆盖
+          const recKey = `${a.key}#${r.id}`;
+          if (this._assert(wm, new Fact(recKey, a.value, strength, 'rule:' + r.id), 'rule')) produced = true;
+        } else {
+          if (this._assert(wm, new Fact(a.key, a.value, strength, 'rule:' + r.id), 'rule')) produced = true;
+        }
+      }
+      return produced;
+    }
+    forward(facts = [], goalKey = null) {
+      this.reset();
+      const wm = new Map();
+      (facts || []).forEach(f => this._assert(wm, f instanceof Fact ? f : new Fact(f.key, f.value, f.cf, f.source), 'user'));
+      this.explanation.log('start', `正向链推理开始（初始事实 ${wm.size}，规则 ${this.kb.rules.length}，策略 ${this.strategy}）`);
+      for (let it = 1; it <= this.maxIterations; it++) {
+        const agenda = [];
+        for (const r of this.kb.rules) {
+          if (!r.enabled) continue;
+          const [ok, condCf] = ruleEvaluate(r, Array.from(wm.values()));
+          if (!ok || condCf <= 0) continue;
+          const sig = this._signature(r, wm);
+          if (r._sigs.has(sig)) continue;
+          agenda.push([this._score(r, wm, condCf, it), r, condCf]);
+        }
+        if (!agenda.length) { this.explanation.log('stop', `第 ${it} 轮：无可触发规则，推理结束`); break; }
+        agenda.sort((a, b) => b[0] - a[0]);
+        const [, r, condCf] = agenda[0];
+        r._sigs.add(this._signature(r, wm));
+        const produced = this._fire(r, condCf, wm, it);
+        if (!produced) { this.explanation.log('stop', '无新结论，推理收敛'); break; }
+        if (goalKey && wm.has(goalKey)) { this.explanation.log('goal', `目标「${goalKey}」已达成`); break; }
+      }
+      return wm;
+    }
+    backward(goal, facts = []) {
+      this.reset();
+      const wm = new Map();
+      (facts || []).forEach(f => this._assert(wm, f instanceof Fact ? f : new Fact(f.key, f.value, f.cf, f.source), 'user'));
+      const visited = new Set();
+      const prove = (g, depth) => {
+        if (depth > 30 || visited.has(g)) return false;
+        visited.add(g);
+        if (wm.has(g)) return true;
+        // 找结论中含 goal 的规则
+        for (const r of this.kb.rules) {
+          const hit = r.actions.some(a => a.key === g);
+          if (!hit) continue;
+          const ok = r.conditions.every(c => prove(c.key, depth + 1) || wm.has(c.key));
+          if (ok) {
+            this.explanation.log('backward', `反向链证明「${g}」← 规则[${r.id}]`, r.id);
+            this._fire(r, 1.0, wm, depth);
+            return true;
+          }
+        }
+        return false;
+      };
+      const result = prove(goal, 0);
+      this.explanation.log('conclusion', `反向链目标「${goal}」${result ? '可证明' : '无法证明'}`);
+      return { proved: result, wm };
+    }
+    // 便捷：把 Map 转成结论对象（按前缀分组）
+    results(wm) {
+      const out = {};
+      for (const [k, f] of wm) {
+        if (k.includes('#') && ['建议','advice','recommend','description'].some(x => k.includes(x))) continue;
+        out[k] = { value: f.value, cf: Number(f.cf.toFixed(3)), source: f.source };
+      }
+      return out;
+    }
+    // 便捷：提取所有建议
+    advice(wm) {
+      const out = [];
+      for (const [k, f] of wm) {
+        if (k.startsWith('建议') || k.startsWith('advice') || k.startsWith('recommend')) {
+          out.push({ text: f.value, cf: Number(f.cf.toFixed(3)) });
+        }
+      }
+      return out.sort((a, b) => b.cf - a.cf);
+    }
+  }
+
+  // ---------- 导出 ----------
+  const API = { CF, OP, Fact, cond, act, rule, condEvaluate, ruleEvaluate,
+                Explanation, KnowledgeBase, InferenceEngine, version: '2.1' };
+  global.ExpertEngine = API;
+  global.EE = API; // 短别名
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+const DOMAIN_KB = {"name":"学习方法诊断专家系统","description":"基于学习阶段、科目类型、主要困难、每天时长与目标，用 CF 不确定性推理诊断学习问题并给出执行计划 —— 仅供参考","version":"2.1","author":"SOLCAT Expert Systems Lab","rules":[{"id":"ST-01","name":"理科记忆编码不足","conditions":[{"key":"主要困难","op":"contains","value":"记不住","required":true,"negate":false},{"key":"科目类型","op":"in","value":["理科","专业技能"],"required":true,"negate":false}],"actions":[{"key":"诊断:记忆编码不足","value":"记忆编码不足","cf":1.0,"type":"assert"},{"key":"建议·ST-01","value":"理科靠理解而非硬背。执行计划：每个公式/定理先用自己的话讲一遍（费曼技巧）；当天做 3 道变式题；睡前用 5 分钟主动回忆要点，第 2/4/7 天各复习一次。","cf":1.0,"type":"recommend"}],"cf":0.88,"priority":11,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-02","name":"文科语言记忆编码不足","conditions":[{"key":"主要困难","op":"contains","value":"记不住","required":true,"negate":false},{"key":"科目类型","op":"in","value":["文科","语言","综合"],"required":true,"negate":false}],"actions":[{"key":"诊断:记忆编码不足","value":"记忆编码不足","cf":1.0,"type":"assert"},{"key":"建议·ST-02","value":"执行计划：把零散知识点编成思维导图或故事链（联想记忆）；用「主动回忆」代替反复看；按艾宾浩斯节奏在 1 天后、3 天后、7 天后回顾，每次只看关键词。","cf":1.0,"type":"recommend"}],"cf":0.86,"priority":10,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-03","name":"复习计划缺失","conditions":[{"key":"主要困难","op":"contains","value":"记不住","required":true,"negate":false},{"key":"学习阶段","op":"in","value":["高中","考研"],"required":true,"negate":false},{"key":"每天时长","op":"in","value":["2-4小时","4小时以上"],"required":true,"negate":false}],"actions":[{"key":"诊断:复习计划缺失","value":"复习计划缺失","cf":1.0,"type":"assert"},{"key":"建议·ST-03","value":"问题在于只学不复习。执行计划：建立一张艾宾浩斯复习表，新内容当天、1 天、3 天、7 天、15 天各回顾一次；每天固定 20 分钟专门复习旧内容，用错题本标记反复遗忘点。","cf":1.0,"type":"recommend"}],"cf":0.9,"priority":13,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-04","name":"注意力涣散","conditions":[{"key":"主要困难","op":"contains","value":"走神分心","required":true,"negate":false},{"key":"每天时长","op":"==","value":"1-2小时","required":true,"negate":false}],"actions":[{"key":"诊断:注意力涣散","value":"注意力涣散","cf":1.0,"type":"assert"},{"key":"建议·ST-04","value":"执行计划：采用 25 分钟番茄钟（专注 25 分钟 + 休息 5 分钟）；学习时手机放到另一个房间或开启专注模式；桌面只留当前任务所需材料。","cf":1.0,"type":"recommend"}],"cf":0.87,"priority":11,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-05","name":"任务切换导致专注不足","conditions":[{"key":"主要困难","op":"contains","value":"走神分心","required":true,"negate":false},{"key":"科目类型","op":"in","value":["语言","理科"],"required":true,"negate":false}],"actions":[{"key":"诊断:专注力被任务切换消耗","value":"专注力被任务切换消耗","cf":1.0,"type":"assert"},{"key":"建议·ST-05","value":"执行计划：一次只做一件事，规定单一任务的时间盒；把「查资料」「回消息」集中到固定时段；每次走神后用一个手势提醒自己回到当前题。","cf":1.0,"type":"recommend"}],"cf":0.84,"priority":9,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-06","name":"深度工作能力弱","conditions":[{"key":"主要困难","op":"contains","value":"走神分心","required":true,"negate":false},{"key":"学习阶段","op":"in","value":["大学","职场进阶"],"required":true,"negate":false}],"actions":[{"key":"诊断:深度工作能力不足","value":"深度工作能力不足","cf":1.0,"type":"assert"},{"key":"建议·ST-06","value":"执行计划：每天安排一个 90 分钟不受打扰的深度工作块（关通知、退房静音）；先写「本次要产出的结果」再开始；用计时器记录专注时长并每周复盘。","cf":1.0,"type":"recommend"}],"cf":0.85,"priority":10,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-07","name":"启动困难","conditions":[{"key":"主要困难","op":"contains","value":"拖延","required":true,"negate":false},{"key":"每天时长","op":"==","value":"少于1小时","required":true,"negate":false}],"actions":[{"key":"诊断:启动困难","value":"启动困难","cf":1.0,"type":"assert"},{"key":"建议·ST-07","value":"执行计划：使用「5 分钟启动法」——只承诺做 5 分钟，通常开始后就能继续；把任务缩小到「打开书/写下第一题」这种 2 分钟可完成的动作；完成后给自己一个小奖励。","cf":1.0,"type":"recommend"}],"cf":0.89,"priority":12,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-08","name":"习惯未建立","conditions":[{"key":"主要困难","op":"contains","value":"拖延","required":true,"negate":false},{"key":"目标","op":"==","value":"培养习惯","required":true,"negate":false}],"actions":[{"key":"诊断:学习习惯未建立","value":"学习习惯未建立","cf":1.0,"type":"assert"},{"key":"建议·ST-08","value":"执行计划：用「习惯叠加」把学习绑在固定动作后（如晚饭后立刻学 20 分钟）；连续打卡 21 天；每天只要求最低量，保住连续性比强度更重要。","cf":1.0,"type":"recommend"}],"cf":0.86,"priority":10,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-09","name":"任务过大导致逃避","conditions":[{"key":"主要困难","op":"contains","value":"拖延","required":true,"negate":false},{"key":"学习阶段","op":"in","value":["考研","职场进阶"],"required":true,"negate":false}],"actions":[{"key":"诊断:任务过大导致逃避","value":"任务过大导致逃避","cf":1.0,"type":"assert"},{"key":"建议·ST-09","value":"执行计划：把大目标拆成周计划→日清单→25 分钟可完成的小步骤；用「两分钟法则」——两分钟能做的立刻做；每晚写下明天最重要的三件事。","cf":1.0,"type":"recommend"}],"cf":0.88,"priority":11,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-10","name":"考试焦虑","conditions":[{"key":"主要困难","op":"contains","value":"考试紧张","required":true,"negate":false},{"key":"学习阶段","op":"in","value":["高中","考研"],"required":true,"negate":false}],"actions":[{"key":"诊断:考试焦虑","value":"考试焦虑","cf":1.0,"type":"assert"},{"key":"建议·ST-10","value":"执行计划：考前做 3 次限时模拟考做脱敏训练；上场前用 4-7-8 呼吸法（吸气 4 秒、屏息 7 秒、呼气 8 秒）三轮；把「我必须考好」换成「我按步骤把会的题做完」。","cf":1.0,"type":"recommend"}],"cf":0.92,"priority":14,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-11","name":"结果导向焦虑","conditions":[{"key":"主要困难","op":"contains","value":"考试紧张","required":true,"negate":false},{"key":"目标","op":"==","value":"提分冲刺","required":true,"negate":false}],"actions":[{"key":"诊断:结果导向焦虑","value":"结果导向焦虑","cf":1.0,"type":"assert"},{"key":"建议·ST-11","value":"执行计划：把目标从分数改成过程指标（如「每天弄懂 5 道错题」）；建立错题复盘表，只追踪可控行为；考前一周减少新题，专注已知薄弱点。","cf":1.0,"type":"recommend"}],"cf":0.87,"priority":11,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-12","name":"焦虑损耗工作记忆","conditions":[{"key":"主要困难","op":"contains","value":"考试紧张","required":true,"negate":false},{"key":"科目类型","op":"in","value":["理科"],"required":true,"negate":false}],"actions":[{"key":"诊断:焦虑导致工作记忆下降","value":"焦虑导致工作记忆下降","cf":1.0,"type":"assert"},{"key":"建议·ST-12","value":"执行计划：考前把公式、易错点写成一张「一页纸清单」，上场先默一遍把负担外置；遇到卡壳先跳题，避免思维反刍；用表达性书写（考前 10 分钟写下担忧）释放焦虑。","cf":1.0,"type":"recommend"}],"cf":0.85,"priority":10,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-13","name":"阅读方法低效","conditions":[{"key":"主要困难","op":"contains","value":"阅读慢","required":true,"negate":false},{"key":"科目类型","op":"in","value":["文科","综合"],"required":true,"negate":false}],"actions":[{"key":"诊断:阅读方法低效","value":"阅读方法低效","cf":1.0,"type":"assert"},{"key":"建议·ST-13","value":"执行计划：用 SQ3R（浏览→提问→阅读→复述→复习）；先看目录和小标题建立框架；每段读完用一句话概括，训练略读与精读切换。","cf":1.0,"type":"recommend"}],"cf":0.86,"priority":10,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-14","name":"信息提取速度不足","conditions":[{"key":"主要困难","op":"contains","value":"阅读慢","required":true,"negate":false},{"key":"目标","op":"==","value":"考证过级","required":true,"negate":false}],"actions":[{"key":"诊断:信息提取速度不足","value":"信息提取速度不足","cf":1.0,"type":"assert"},{"key":"建议·ST-14","value":"执行计划：先读题干再读材料，带着问题定位关键词；每天做 2 篇限时阅读并记录用时；整理高频考点词表，提升识别速度。","cf":1.0,"type":"recommend"}],"cf":0.83,"priority":9,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-25","name":"语言输入输出失衡","conditions":[{"key":"主要困难","op":"contains","value":"阅读慢","required":true,"negate":false},{"key":"科目类型","op":"in","value":["语言"],"required":true,"negate":false}],"actions":[{"key":"诊断:语言输入输出失衡","value":"语言输入输出失衡","cf":1.0,"type":"assert"},{"key":"建议·ST-25","value":"执行计划：建立「听说读写」闭环——每天 15 分钟听力、10 分钟朗读、5 分钟写日记；阅读时摘抄好句并立刻仿写一句，把输入转为输出。","cf":1.0,"type":"recommend"}],"cf":0.83,"priority":9,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-15","name":"笔记系统缺失","conditions":[{"key":"主要困难","op":"contains","value":"笔记乱","required":true,"negate":false},{"key":"科目类型","op":"in","value":["文科","综合","语言"],"required":true,"negate":false}],"actions":[{"key":"诊断:笔记系统缺失","value":"笔记系统缺失","cf":1.0,"type":"assert"},{"key":"建议·ST-15","value":"执行计划：改用康奈尔笔记法（线索栏 + 笔记栏 + 总结栏）；每页底部用 2 句话总结；每周日用 20 分钟整理并只回顾线索栏。","cf":1.0,"type":"recommend"}],"cf":0.87,"priority":11,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-16","name":"笔记缺乏结构","conditions":[{"key":"主要困难","op":"contains","value":"笔记乱","required":true,"negate":false},{"key":"科目类型","op":"in","value":["理科","专业技能"],"required":true,"negate":false}],"actions":[{"key":"诊断:笔记缺乏结构","value":"笔记缺乏结构","cf":1.0,"type":"assert"},{"key":"建议·ST-16","value":"执行计划：用「概念—公式—典型题—易错点」四段式记笔记；错题单独建本并标注错因；每章画一张知识结构图，把孤立笔记连成网络。","cf":1.0,"type":"recommend"}],"cf":0.85,"priority":10,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-17","name":"时间分配不当","conditions":[{"key":"主要困难","op":"contains","value":"时间不够","required":true,"negate":false},{"key":"每天时长","op":"==","value":"1-2小时","required":true,"negate":false}],"actions":[{"key":"诊断:时间分配不当","value":"时间分配不当","cf":1.0,"type":"assert"},{"key":"建议·ST-17","value":"执行计划：用时间块规划法，把 1-2 小时切成 2 个专注块并写明产出；用「重要-紧急」四象限先做重要不紧急的事；每天留 10 分钟缓冲应对意外。","cf":1.0,"type":"recommend"}],"cf":0.88,"priority":11,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-18","name":"精力投入错配","conditions":[{"key":"主要困难","op":"contains","value":"时间不够","required":true,"negate":false},{"key":"目标","op":"==","value":"提分冲刺","required":true,"negate":false}],"actions":[{"key":"诊断:精力投入错配","value":"精力投入错配","cf":1.0,"type":"assert"},{"key":"建议·ST-18","value":"执行计划：用二八法则，把 80% 时间投到高频考点和薄弱题型；统计最近 3 次试卷失分分布，按失分多少排序复习；放弃低收益的机械抄写。","cf":1.0,"type":"recommend"}],"cf":0.84,"priority":9,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-19","name":"多任务冲突","conditions":[{"key":"主要困难","op":"contains","value":"时间不够","required":true,"negate":false},{"key":"学习阶段","op":"in","value":["大学","职场进阶"],"required":true,"negate":false}],"actions":[{"key":"诊断:多任务冲突","value":"多任务冲突","cf":1.0,"type":"assert"},{"key":"建议·ST-19","value":"执行计划：做一张周计划，把课程、工作、复习放进同一时间轴；按精力高峰安排最难任务；每周复盘一次哪些任务可以合并、Delegation 或取消。","cf":1.0,"type":"recommend"}],"cf":0.86,"priority":10,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-20","name":"练习迁移不足","conditions":[{"key":"主要困难","op":"contains","value":"只输入不输出","required":true,"negate":false},{"key":"科目类型","op":"in","value":["理科","专业技能"],"required":true,"negate":false}],"actions":[{"key":"诊断:练习迁移不足","value":"练习迁移不足","cf":1.0,"type":"assert"},{"key":"建议·ST-20","value":"执行计划：看完一个知识点立刻合上书做 3 道题；建立「做题—对答案—归因—重做」闭环；每周挑 1 道综合题独立完整求解，训练知识迁移。","cf":1.0,"type":"recommend"}],"cf":0.9,"priority":13,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-21","name":"输出环节缺失","conditions":[{"key":"主要困难","op":"contains","value":"只输入不输出","required":true,"negate":false},{"key":"目标","op":"==","value":"掌握技能","required":true,"negate":false}],"actions":[{"key":"诊断:输出环节缺失","value":"输出环节缺失","cf":1.0,"type":"assert"},{"key":"建议·ST-21","value":"执行计划：以项目驱动学习——每学完一个模块做一个可展示的小作品；用费曼技巧讲给别人听；在社区或博客输出 1 篇总结，接受反馈。","cf":1.0,"type":"recommend"}],"cf":0.88,"priority":11,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-22","name":"高强度低效","conditions":[{"key":"学习阶段","op":"in","value":["高中","考研"],"required":true,"negate":false},{"key":"目标","op":"==","value":"提分冲刺","required":true,"negate":false},{"key":"每天时长","op":"==","value":"4小时以上","required":true,"negate":false}],"actions":[{"key":"诊断:高强度低效","value":"高强度低效","cf":1.0,"type":"assert"},{"key":"建议·ST-22","value":"执行计划：保证 7 小时睡眠与每日 30 分钟运动；每学 50 分钟休息 10 分钟；每周做一次学习复盘，删掉无效时长，把精力留给高回报任务。","cf":1.0,"type":"recommend"}],"cf":0.82,"priority":8,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-23","name":"低龄学习习惯未建立","conditions":[{"key":"学习阶段","op":"in","value":["小学","初中"],"required":true,"negate":false},{"key":"主要困难","op":"contains","value":"拖延","required":true,"negate":false}],"actions":[{"key":"诊断:学习习惯未建立","value":"学习习惯未建立","cf":1.0,"type":"assert"},{"key":"建议·ST-23","value":"执行计划：建立固定作息与固定学习角；家长用陪伴而非催促，采用「任务清单 + 完成后自主安排」的正向激励；每次专注不超过 20 分钟。","cf":1.0,"type":"recommend"}],"cf":0.84,"priority":9,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-24","name":"投入不足","conditions":[{"key":"每天时长","op":"==","value":"少于1小时","required":true,"negate":false},{"key":"目标","op":"==","value":"夯实基础","required":true,"negate":false}],"actions":[{"key":"诊断:有效投入不足","value":"有效投入不足","cf":1.0,"type":"assert"},{"key":"建议·ST-24","value":"执行计划：先从每天 15 分钟起步，固定时段雷打不动；用微习惯降低启动阻力；两周后视状态逐步延长到 30 分钟，优先补最薄弱的基础环节。","cf":1.0,"type":"recommend"}],"cf":0.8,"priority":7,"description":"","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-EGG-01","name":"【隐藏】SOLCAT 学霸模式 · 过目不忘","conditions":[{"key":"彩蛋关键词","op":"==","value":"solcat学霸笔记","required":true,"negate":false}],"actions":[{"key":"诊断:SOLCAT 学霸模式 · 过目不忘","value":"SOLCAT 学霸模式 · 过目不忘","cf":1.0,"type":"assert"},{"key":"建议·ST-EGG-01","value":"隐藏诊断解锁：你已触及学习方法的龙之领域。秘籍：把知识教给一个假想的学生、给每个概念配一个画面、睡前在脑海里过一遍今日清单。推理，是一件很酷的事。","cf":1.0,"type":"recommend"}],"cf":0.98,"priority":99,"description":"输入暗号 solcat学霸笔记 解锁","enabled":true,"tags":["学习方法","诊断"],"fire_count":0},{"id":"ST-EGG-02","name":"【隐藏】开发者模式","conditions":[{"key":"开发者模式","op":"true","value":true,"required":true,"negate":false}],"actions":[{"key":"诊断:SOLCAT 实验室首席学习官","value":"SOLCAT 实验室首席学习官","cf":1.0,"type":"assert"},{"key":"建议·ST-EGG-02","value":"Konami 秘籍生效：全部规则已展开，你的学习方法由你自己书写。保持好奇，保持复盘。","cf":1.0,"type":"recommend"}],"cf":0.98,"priority":98,"description":"Konami ↑↑↓↓←→←→BA 解锁","enabled":true,"tags":["学习方法","诊断"],"fire_count":0}],"egg":"SOLCAT-ES-2K26"};
+(function(){
+  'use strict';
+  const CFG = {"groups": [{"key": "学习阶段", "title": "学习阶段", "type": "single", "options": ["小学", "初中", "高中", "大学", "考研", "职场进阶"]}, {"key": "科目类型", "title": "科目类型", "type": "single", "options": ["理科", "文科", "语言", "专业技能", "综合"]}, {"key": "主要困难", "title": "主要困难", "type": "multi", "options": ["记不住", "走神分心", "拖延", "考试紧张", "阅读慢", "笔记乱", "时间不够", "只输入不输出"], "hint": "可多选"}, {"key": "每天时长", "title": "每天时长", "type": "single", "options": ["少于1小时", "1-2小时", "2-4小时", "4小时以上"]}, {"key": "目标", "title": "学习目标", "type": "single", "options": ["夯实基础", "提分冲刺", "考证过级", "掌握技能", "培养习惯"]}, {"key": "彩蛋关键词", "title": "神秘暗号", "type": "text", "hint": "输入暗号有惊喜"}], "resultPrefix": "诊断:", "resultHeading": "问题诊断（按置信度排序）：", "resultIcon": "🔍", "resultEmpty": "未匹配到明确诊断<br>试试补充更多困难或调整学习画像", "adviceTitle": "方法推荐与具体执行计划：", "goals": ["诊断:考试焦虑", "诊断:记忆编码不足", "诊断:SOLCAT 学霸模式 · 过目不忘"], "eggWord": "solcat学霸笔记", "demo": {"学习阶段": "高中", "科目类型": "理科", "主要困难": ["记不住", "考试紧张", "只输入不输出"], "每天时长": "2-4小时", "目标": "提分冲刺"}, "demoToast": "已填入示例：高中理科 + 记不住/考试紧张/只输入不输出", "consoleLines": ["  ____             _   _       _   _", " / ___|  ___  _ __| |_(_) __ _| |_| |__", " \\___ \\ / _ \\| '__| __| |/ _` | __| '_ \\", "  ___) | (_) | |  | |_| | (_| | |_| | | |", " |____/ \\___/|_|   \\__|_|\\__,_|\\__|_| |_|", "", "  学习方法诊断专家系统  ·  SOLCAT Expert Systems Lab", "  \"推理，是一件很酷的事。\"", "  Konami: ↑↑↓↓←→←→BA   |   暗号: solcat学霸笔记"]};
+
+  const kb=EE.KnowledgeBase.fromJSON(DOMAIN_KB);
+  const engine=new EE.InferenceEngine(kb,{strategy:'priority'});
+  const state={};
+  let devMode=false;
+  const $=id=>document.getElementById(id);
+
+  function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._timer);t._timer=setTimeout(()=>t.classList.remove('on'),2600);}
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+  function buildFactsUI(){
+    const host=$('factGroups');host.innerHTML='';
+    CFG.groups.forEach(g=>{
+      const box=document.createElement('div');box.className='group';
+      const h=document.createElement('h3');
+      h.innerHTML=escapeHtml(g.title)+(g.hint?'<span class="hint">'+escapeHtml(g.hint)+'</span>':'');
+      box.appendChild(h);
+      state[g.key]=g.type==='multi'?new Set():'';
+      if(g.type==='text'){
+        const inp=document.createElement('input');inp.type='text';inp.id='fact-'+g.key;
+        inp.placeholder='例如：'+CFG.eggWord;
+        inp.addEventListener('input',()=>{state[g.key]=inp.value;updateCount();});
+        box.appendChild(inp);
+      }else{
+        const chips=document.createElement('div');chips.className='chips';
+        g.options.forEach(opt=>{
+          const lab=document.createElement('label');lab.className='chip';
+          const cb=document.createElement('input');cb.type=g.type==='multi'?'checkbox':'radio';
+          cb.name='g-'+g.key;cb.value=opt;
+          cb.addEventListener('change',()=>{
+            if(g.type==='multi'){cb.checked?state[g.key].add(opt):state[g.key].delete(opt);}
+            else state[g.key]=opt;
+            updateCount();
+          });
+          const sp=document.createElement('span');sp.textContent=opt;
+          lab.appendChild(cb);lab.appendChild(sp);chips.appendChild(lab);
+        });
+        box.appendChild(chips);
+      }
+      host.appendChild(box);
+    });
+    updateCount();
+  }
+
+  function updateCount(){
+    let n=0;
+    CFG.groups.forEach(g=>{if(g.type==='multi')n+=state[g.key].size;else if(state[g.key])n++;});
+    $('factCount').textContent='已选 '+n+' 项';
+  }
+
+  function collectFacts(){
+    const facts=[];
+    CFG.groups.forEach(g=>{
+      const v=state[g.key];
+      if(g.type==='multi'){if(v.size)facts.push(new EE.Fact(g.key,Array.from(v)));}
+      else if(g.type==='text'){if(v&&v.trim())facts.push(new EE.Fact(g.key,v.trim()));}
+      else if(v){facts.push(new EE.Fact(g.key,v));}
+    });
+    if(devMode)facts.push(new EE.Fact('开发者模式',true));
+    return facts;
+  }
+
+  function bar(cf){
+    const pct=Math.round(cf*100);
+    const color=cf>=.9?'linear-gradient(90deg,#dc2626,#f97316)':cf>=.75?'linear-gradient(90deg,#d97706,#f59e0b)':'linear-gradient(90deg,var(--accent),var(--accent2))';
+    return '<div class="bar"><i style="background:'+color+';width:'+pct+'%"></i></div>';
+  }
+
+  function render(){
+    const facts=collectFacts();
+    if(!facts.length){toast('请先勾选至少一项事实');return;}
+    const wm=engine.forward(facts);
+    const res=engine.results(wm);
+    const adv=engine.advice(wm);
+    const items=Object.keys(res).filter(k=>k.indexOf(CFG.resultPrefix)===0&&res[k].cf>0)
+      .map(k=>({name:res[k].value,cf:res[k].cf,source:res[k].source}))
+      .sort((a,b)=>b.cf-a.cf);
+    let html='';
+    if(items.length){
+      html+='<div style="font-size:13px;color:var(--muted);margin:2px 0 10px">'+CFG.resultHeading+'</div>';
+      items.forEach(c=>{
+        html+='<div class="res-card"><div class="res-top"><span class="res-name">'+CFG.resultIcon+' '+escapeHtml(c.name)+
+          '</span><span class="res-cf">'+(c.cf*100).toFixed(1)+'%</span></div>'+bar(c.cf)+
+          '<div class="cf-note">来源 '+escapeHtml(c.source)+' · CF='+c.cf.toFixed(3)+'</div></div>';
+      });
+    }else{
+      html+='<div class="empty"><span class="big">🤔</span>'+CFG.resultEmpty+'</div>';
+    }
+    if(adv.length){
+      html+='<div style="font-size:13px;color:var(--muted);margin:14px 0 8px">'+CFG.adviceTitle+'</div>';
+      adv.forEach(a=>{html+='<div class="advice"><span class="cf">'+(a.cf*100).toFixed(0)+'%</span>'+escapeHtml(a.text)+'</div>';});
+    }
+    $('results').innerHTML=html;
+    renderTrace(engine.explanation.steps);
+    buildGoals();
+    toast('推理完成：'+items.length+' 个结果');
+  }
+
+  function renderTrace(steps){
+    if(!steps||!steps.length){$('trace').innerHTML='<div class="empty">暂无推理步骤</div>';$('traceCount').textContent='';return;}
+    const names={start:'开始',assert:'写入',merge:'合并',override:'覆盖',fire:'触发',stop:'结束',goal:'目标',backward:'反向',conclude:'结论',warn:'警告',ask:'询问'};
+    let html='<div class="timeline">';
+    steps.forEach(s=>{
+      html+='<div class="step '+escapeHtml(s.kind)+'"><span class="k">'+escapeHtml(names[s.kind]||s.kind)+'</span> '+escapeHtml(s.message)+'</div>';
+    });
+    $('trace').innerHTML=html+'</div>';
+    $('traceCount').textContent=steps.length+' 步';
+  }
+
+  function buildGoals(){
+    const sel=$('goalSelect');const cur=sel.value;sel.innerHTML='';
+    CFG.goals.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g.replace(CFG.resultPrefix,'');sel.appendChild(o);});
+    if(cur)sel.value=cur;
+  }
+
+  function reset(){
+    CFG.groups.forEach(g=>{
+      if(g.type==='text'){state[g.key]='';const el=$('fact-'+g.key);if(el)el.value='';}
+      else if(g.type==='multi'){state[g.key].clear();}
+      else state[g.key]='';
+    });
+    document.querySelectorAll('.chip input').forEach(c=>c.checked=false);
+    $('results').innerHTML='<div class="empty"><span class="big">'+CFG.resultIcon+'</span>'+CFG.resultEmpty+'</div>';
+    $('trace').innerHTML='<div class="empty">推理过程将逐步记录在此</div>';
+    $('traceCount').textContent='';$('backResult').textContent='';
+    updateCount();
+  }
+
+  function demo(){
+    reset();
+    Object.keys(CFG.demo).forEach(key=>{
+      const val=CFG.demo[key],g=CFG.groups.find(x=>x.key===key);
+      if(!g)return;
+      if(g.type==='multi')val.forEach(v=>state[key].add(v));
+      else state[key]=val;
+      document.querySelectorAll('.chip input').forEach(c=>{
+        if(c.name==='g-'+key&&(g.type==='multi'?val.indexOf(c.value)>=0:c.value===val))c.checked=true;
+      });
+    });
+    updateCount();toast(CFG.demoToast);
+  }
+
+  const KONAMI=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let kpos=0;
+  document.addEventListener('keydown',e=>{
+    const key=e.key.length===1?e.key.toLowerCase():e.key;
+    if(key===KONAMI[kpos]){kpos++;if(kpos===KONAMI.length){kpos=0;unlockDev();}}
+    else kpos=key===KONAMI[0]?1:0;
+  });
+  function unlockDev(){
+    devMode=true;$('devbox').classList.add('on');
+    let h='<p class="note">已解锁全部 '+kb.rules.length+' 条规则。隐藏规则以「【隐藏】」标记。</p>';
+    kb.rules.forEach(r=>{
+      const conds=r.conditions.map(c=>c.key+(c.negate?' ≠ ':' ')+c.op+' '+JSON.stringify(c.value)).join(' ∧ ');
+      h+='<div class="rule-row"><code>'+escapeHtml(r.id)+'</code><span>'+escapeHtml(r.name)+
+        ' <span style="color:#6b7280">IF '+escapeHtml(conds)+'</span></span><span class="cf">CF '+r.cf.toFixed(2)+'</span></div>';
+    });
+    $('devRules').innerHTML=h;
+    const inp=$('fact-彩蛋关键词');if(inp&&!inp.value){inp.value=CFG.eggWord;state['彩蛋关键词']=CFG.eggWord;updateCount();}
+    toast('🎉 Konami 秘籍生效 · 开发者模式已解锁');
+  }
+
+  $('runBtn').addEventListener('click',render);
+  $('resetBtn').addEventListener('click',reset);
+  $('demoBtn').addEventListener('click',demo);
+  $('backBtn').addEventListener('click',()=>{
+    const goal=$('goalSelect').value;if(!goal)return;
+    const engine2=new EE.InferenceEngine(kb,{strategy:'priority'});
+    const out=engine2.backward(goal,collectFacts());
+    $('backResult').innerHTML='<b>目标「'+escapeHtml(goal.replace(CFG.resultPrefix,''))+'」</b>：'+
+      (out.proved?'✅ 可证明':'❌ 当前事实不足以证明')+
+      '<br>反向链共 '+engine2.explanation.steps.length+' 步。完整轨迹已显示在下方时间线。';
+    renderTrace(engine2.explanation.steps);
+  });
+
+  $('kbSize').textContent='共 '+kb.rules.length+' 条规则';
+  buildFactsUI();buildGoals();
+  console.log('%c'+CFG.consoleLines.join('\n'),'color:'+getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()+';font-weight:bold;font-size:12px;line-height:1.4');
+})();
+</script>
+</body>
+</html>
